@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title> Library Management System </title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,Tahoma;
+}
+
+body{
+background: url(p.jpeg) no-repeat center center fixed;
+background-size: cover;
+}
+
+.overlay{
+min-height:100vh;
+background:rgba(0,0,0,0.55);
+padding:30px;
+}
+
+h2{
+text-align:center;
+color:black;
+font-size:36px;
+margin-bottom:5px;
+}
+
+.subtitle{
+text-align:center;
+color:black;
+font-size:16px;
+margin-bottom:20px;
+line-height:1.5;
+max-width:800px;
+margin-left:auto;
+margin-right:auto;
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+}
+
+.card{
+background:rgba(255,255,255,0.95);
+padding:15px;
+margin:12px 0;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
+border-left:5px solid #66bb6a;
+}
+
+h3{
+color:#2e7d32;
+margin-bottom:10px;
+}
+
+input,button{
+padding:8px;
+margin:5px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+background:#66bb6a;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+background:#2e7d32;
+}
+
+ul{
+margin-top:10px;
+padding-left:20px;
+}
+
+table{
+width:100%;
+border-collapse:separate;
+border-spacing:0 6px;
+margin-top:10px;
+}
+
+th{
+background:#43a047;
+color:white;
+padding:10px;
+text-align:left;
+}
+
+td{
+background:rgba(255,255,255,0.95);
+padding:10px;
+}
+
+tr{
+box-shadow:0 1px 4px rgba(0,0,0,0.08);
+}
+
+.available{
+color:green;
+font-weight:bold;
+}
+
+.issued{
+color:red;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<h2>📚 Library Management System 📚</h2>
+<div class="subtitle">
+This Library Management System is developed by Zarifa Sharifi, a student of Asian University for Women (AUW), under the guidance of Professor Adib Ahmad Anik. The project aims to simplify and organize library tasks such as adding, searching, issuing, and returning books. It is designed to reduce manual work and improve efficiency in managing book records.
+</div>
+
+<div class="container">
+
+<div class="card">
+<h3>Add Book</h3>
+<input id="title" placeholder="Title">
+<input id="author" placeholder="Author">
+<input id="isbn" placeholder="ISBN">
+<button onclick="addBook()">Add</button>
+</div>
+
+<div class="card">
+<h3>Search Book</h3>
+<input id="searchTitleInput" placeholder="Search by Title">
+<button onclick="searchTitle()">Search</button>
+<input id="searchAuthorInput" placeholder="Search by Author">
+<button onclick="searchAuthor()">Search</button>
+<input id="searchIsbnInput" placeholder="Search by ISBN">
+<button onclick="searchIsbn()">Search</button>
+<ul id="results"></ul>
+</div>
+
+<div class="card">
+<h3>Issue Book</h3>
+<input id="issueIsbn" placeholder="ISBN">
+<input id="studentId" placeholder="Student ID">
+<input id="issueDate" type="date">
+<button onclick="issueBook()">Issue</button>
+</div>
+
+<div class="card">
+<h3>Return Book</h3>
+<input id="returnIsbn" placeholder="ISBN">
+<input id="returnStudentId" placeholder="Student ID">
+<input id="returnDate" type="date">
+<button onclick="returnBook()">Return</button>
+<ul id="returnInfo"></ul>
+</div>
+
+<div class="card">
+<h3>Student Records</h3>
+<input id="studentSearch" placeholder="Student ID">
+<button onclick="studentBooks()">Show</button>
+<ul id="studentList"></ul>
+</div>
+
+<div class="card">
+<h3>Reports</h3>
+<button onclick="showTotal()">Total Books</button>
+<button onclick="showOverdue()">Overdue</button>
+<button onclick="showPopular()">Popular</button>
+<ul id="reportList"></ul>
+</div>
+
+<div class="card">
+<h3>All Books</h3>
+<table id="libraryTable">
+<tr>
+<th>Title</th>
+<th>Author</th>
+<th>ISBN</th>
+<th>Status</th>
+<th>Student</th>
+<th>Issue Date</th>
+<th>Return Date</th>
+</tr>
+</table>
+</div>
+
+</div>
+
+</div>
+
+<script>
+let books = JSON.parse(localStorage.getItem("books")) || [];
+
+function save(){
+localStorage.setItem("books", JSON.stringify(books));
+updateTable();
+}
+
+function updateTable(){
+let table = document.getElementById("libraryTable");
+
+table.innerHTML = `
+<tr>
+<th>Title</th>
+<th>Author</th>
+<th>ISBN</th>
+<th>Status</th>
+<th>Student</th>
+<th>Issue Date</th>
+<th>Return Date</th>
+</tr>`;
+
+books.forEach(b => {
+let row = table.insertRow();
+
+row.insertCell(0).textContent = b.title;
+row.insertCell(1).textContent = b.author;
+row.insertCell(2).textContent = b.isbn;
+
+let status = row.insertCell(3);
+status.textContent = b.issued ? "Issued" : "Available";
+status.className = b.issued ? "issued" : "available";
+
+row.insertCell(4).textContent = b.student || "-";
+row.insertCell(5).textContent = b.issueDate || "-";
+row.insertCell(6).textContent = b.returnDate || "-";
+});
+}
+
+function addBook(){
+let title = document.getElementById("title").value.trim();
+let author = document.getElementById("author").value.trim();
+let isbn = document.getElementById("isbn").value.trim();
+
+if(!title || !author || !isbn){
+alert("Please fill all fields");
+return;
+}
+
+if(books.find(b => b.isbn === isbn)){
+alert("This ISBN already exists");
+return;
+}
+
+books.push({
+title,
+author,
+isbn,
+issued:false,
+student:"",
+issueDate:null,
+returnDate:null,
+count:0
+});
+
+save();
+alert("Book added successfully");
+
+document.getElementById("title").value = "";
+document.getElementById("author").value = "";
+document.getElementById("isbn").value = "";
+}
+
+function issueBook(){
+let isbn = document.getElementById("issueIsbn").value.trim();
+let student = document.getElementById("studentId").value.trim();
+let date = document.getElementById("issueDate").value;
+
+if(!isbn || !student || !date){
+alert("Please fill ISBN, Student ID and Issue Date");
+return;
+}
+
+let book = books.find(b => b.isbn === isbn);
+
+if(!book){
+alert("Book not found");
+return;
+}
+
+if(book.issued){
+alert("Book already issued");
+return;
+}
+
+book.issued = true;
+book.student = student;
+book.issueDate = date;
+book.count++;
+
+save();
+alert("Book issued successfully");
+
+document.getElementById("issueIsbn").value = "";
+document.getElementById("studentId").value = "";
+document.getElementById("issueDate").value = "";
+}
+
+function returnBook(){
+let isbn = document.getElementById("returnIsbn").value.trim();
+let student = document.getElementById("returnStudentId").value.trim();
+let date = document.getElementById("returnDate").value;
+
+if(!isbn || !student || !date){
+alert("Please fill ISBN, Student ID and Return Date");
+return;
+}
+
+let book = books.find(b => b.isbn === isbn);
+
+if(!book || !book.issued){
+alert("Invalid return");
+return;
+}
+
+if(book.student !== student){
+alert("Student ID does not match the one who issued this book");
+return;
+}
+
+let issueDate = new Date(book.issueDate);
+let returnDate = new Date(date);
+let dueDate = new Date(issueDate);
+dueDate.setDate(issueDate.getDate() + 14);
+
+let overdueDays = 0;
+let fine = 0;
+
+if(returnDate > dueDate){
+overdueDays = Math.ceil((returnDate - dueDate) / (1000 * 60 * 60 * 24));
+fine = overdueDays * 5;
+}
+
+book.issued = false;
+book.returnDate = date;
+
+save();
+
+let message = "Book returned successfully";
+if(overdueDays > 0){
+message = `Book returned with ${overdueDays} day(s) overdue. Fine: ${fine} BDT`;
+}
+alert(message);
+
+document.getElementById("returnIsbn").value = "";
+document.getElementById("returnStudentId").value = "";
+document.getElementById("returnDate").value = "";
+}
+
+function searchTitle(){
+let key = document.getElementById("searchTitleInput").value.toLowerCase();
+let list = document.getElementById("results");
+
+list.innerHTML = "";
+
+let filtered = books.filter(b => b.title.toLowerCase().includes(key));
+if(filtered.length === 0){
+list.innerHTML = "<li>No books found</li>";
+return;
+}
+
+filtered.forEach(b => {
+let li = document.createElement("li");
+li.textContent = b.title + " - " + b.author + " - " + b.isbn;
+list.appendChild(li);
+});
+}
+
+function searchAuthor(){
+let key = document.getElementById("searchAuthorInput").value.toLowerCase();
+let list = document.getElementById("results");
+
+list.innerHTML = "";
+
+let filtered = books.filter(b => b.author.toLowerCase().includes(key));
+if(filtered.length === 0){
+list.innerHTML = "<li>No books found</li>";
+return;
+}
+
+filtered.forEach(b => {
+let li = document.createElement("li");
+li.textContent = b.title + " - " + b.author + " - " + b.isbn;
+list.appendChild(li);
+});
+}
+
+function searchIsbn(){
+let key = document.getElementById("searchIsbnInput").value.trim();
+let list = document.getElementById("results");
+
+list.innerHTML = "";
+
+let filtered = books.filter(b => b.isbn.includes(key));
+if(filtered.length === 0){
+list.innerHTML = "<li>No books found</li>";
+return;
+}
+
+filtered.forEach(b => {
+let li = document.createElement("li");
+li.textContent = b.title + " - " + b.author + " - " + b.isbn;
+list.appendChild(li);
+});
+}
+
+function studentBooks(){
+let student = document.getElementById("studentSearch").value.trim();
+let list = document.getElementById("studentList");
+
+list.innerHTML = "";
+
+if(!student){
+list.innerHTML = "<li>Please enter Student ID</li>";
+return;
+}
+
+let studentBooks = books.filter(b => b.student === student);
+if(studentBooks.length === 0){
+list.innerHTML = "<li>No books found for this student</li>";
+return;
+}
+
+studentBooks.forEach(b => {
+let li = document.createElement("li");
+let statusText = b.issued ? "Currently Issued" : "Returned";
+li.textContent = b.title + " - " + b.isbn + " (" + statusText + ")";
+list.appendChild(li);
+});
+}
+
+function showTotal(){
+document.getElementById("reportList").innerHTML =
+"<li>Total Books: " + books.length + "</li>";
+}
+
+function showOverdue(){
+let today = new Date();
+let overdueList = [];
+
+books.forEach(book => {
+if(book.issued && book.issueDate){
+let issueDate = new Date(book.issueDate);
+let dueDate = new Date(issueDate);
+dueDate.setDate(issueDate.getDate() + 14);
+if(today > dueDate){
+let overdueDays = Math.ceil((today - dueDate) / (1000 * 60 * 60 * 24));
+overdueList.push({
+title: book.title,
+student: book.student,
+days: overdueDays,
+fine: overdueDays * 5
+});
+}
+}
+});
+
+if(overdueList.length === 0){
+document.getElementById("reportList").innerHTML = "<li>No overdue books</li>";
+} else {
+let html = "<li><strong>Overdue Books:</strong></li>";
+overdueList.forEach(book => {
+html += `<li>${book.title} - Student: ${book.student} - Overdue: ${book.days} days - Fine: ${book.fine} BDT</li>`;
+});
+document.getElementById("reportList").innerHTML = html;
+}
+}
+
+function showPopular(){
+let sorted = [...books].sort((a,b) => (b.count || 0) - (a.count || 0));
+let top3 = sorted.slice(0,3);
+
+if(top3.length === 0 || top3.every(b => (b.count||0) === 0)){
+document.getElementById("reportList").innerHTML = "<li>No issue records yet</li>";
+return;
+}
+
+let html = "<li><strong>Most Popular Books:</strong></li>";
+top3.forEach(book => {
+if(book.count > 0){
+html += `<li>${book.title} by ${book.author} - Issued ${book.count} time(s)</li>`;
+}
+});
+document.getElementById("reportList").innerHTML = html;
+}
+
+updateTable();
+</script>
+
+</body>
+</html>
